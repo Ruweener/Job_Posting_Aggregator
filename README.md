@@ -99,7 +99,8 @@ SELECT company, title, location, term FROM postings WHERE is_open ORDER BY first
 ## Front end (React)
 
 A React + TypeScript page (Vite) in `frontend/` lists postings with search, filters, sorting and
-paging. The filters are kept in the URL, so a filtered view can be bookmarked. It needs Node 20+
+paging, opens each posting's full description in a side panel, and has a Stats tab with charts
+from `GET /stats` (postings per week, by company and by term). The filters are kept in the URL, so a filtered view can be bookmarked. It needs Node 20+
 and the API running on port 8000 (`uvicorn` or `docker compose up`):
 
 ```powershell
@@ -260,7 +261,7 @@ skills.yaml         my skills and weights for fit scoring
 3. ~~Fit scoring + API and database tests~~
 4. ~~GitHub Actions: tests on every push, scheduled daily ingest~~
 5. ~~Deploy to AWS: Docker on EC2, Postgres on RDS, daily ingest with a systemd timer~~
-6. React front end (in progress: postings list and detail panel done; next: stats charts, applied status, deploy)
+6. React front end (in progress: postings list, detail panel and stats charts done; next: applied status, deploy)
 
 ## Data sources
 

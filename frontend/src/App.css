@@ -4,13 +4,51 @@
   padding: 32px 20px 64px;
 }
 
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 24px;
+  margin-bottom: 24px;
+}
+
+.tabs {
+  display: flex;
+  padding: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.tabs button {
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 0.92rem;
+  color: var(--muted);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.tabs button[aria-current='page'] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--bg);
+}
+
+.tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
 .header h1 {
   margin: 0;
   font-size: 1.75rem;
 }
 
 .subtitle {
-  margin: 4px 0 24px;
+  margin: 4px 0 0;
   color: var(--muted);
 }
 

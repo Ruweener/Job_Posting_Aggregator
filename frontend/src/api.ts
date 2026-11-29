@@ -82,6 +82,7 @@ export function fetchPosting(id: number, signal?: AbortSignal): Promise<PostingD
   return getJson<PostingDetail>(`/postings/${id}`, signal)
 }
 
-export function fetchStats(signal?: AbortSignal): Promise<Stats> {
-  return getJson<Stats>('/stats', signal)
+export function fetchStats(signal?: AbortSignal, weeks = 12): Promise<Stats> {
+  // weeks = how far back by_week goes (the API allows 1-104)
+  return getJson<Stats>(`/stats?weeks=${weeks}`, signal)
 }
