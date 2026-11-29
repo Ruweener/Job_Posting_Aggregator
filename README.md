@@ -6,7 +6,7 @@ A Python service that pulls internship postings from public job-board APIs
 (Greenhouse, Lever, Ashby), stores them in PostgreSQL, and (in later stages)
 scores them against my skills and serves them through a FastAPI REST API.
 
-**Status:** Stages 1–4 complete (ingest, REST API, fit scoring, 109 tests, CI + scheduled ingest). Stage 5 complete: deployed on AWS (EC2 + RDS) with a daily ingest. Stage 6 (React front end) in progress: built and working locally, not yet deployed.
+**Status:** Stages 1–4 complete (ingest, REST API, fit scoring, 109 tests, CI + scheduled ingest). Stage 5 complete: deployed on AWS (EC2 + RDS) with a daily ingest. Stage 6 complete: React front end, served by the same container on EC2.
 
 ## Stack
 Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2 · Alembic · httpx · pytest · respx · Docker · GitHub Actions · AWS (EC2, RDS)
@@ -270,7 +270,7 @@ skills.yaml         my skills and weights for fit scoring
 3. ~~Fit scoring + API and database tests~~
 4. ~~GitHub Actions: tests on every push, scheduled daily ingest~~
 5. ~~Deploy to AWS: Docker on EC2, Postgres on RDS, daily ingest with a systemd timer~~
-6. React front end (in progress: postings list, detail panel, stats charts and applied status done; next: deploy)
+6. ~~React front end: postings list with filters, detail panel, stats charts, applied status; served by FastAPI from the same container~~
 
 ## Data sources
 
