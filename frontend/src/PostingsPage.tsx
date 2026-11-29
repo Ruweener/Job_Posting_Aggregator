@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { fetchPostings, fetchStats, PAGE_SIZE, type PostingFilters, type PostingPage } from './api'
+import { appliedIds, useApplied } from './applied'
 import { PostingCard } from './PostingCard'
 import { PostingDetail } from './PostingDetail'
 import { useOpenPosting } from './useOpenPosting'
@@ -13,10 +14,14 @@ export function PostingsPage() {
   const [openId, setOpen] = useOpenPosting() // detail panel, ?posting=<id>
   const [search, setSearch] = useState(filters.q) // what's typed, before the debounce
   const [terms, setTerms] = useState<string[]>([])
+  const applied = useApplied()
+  // Only matters to the request when the Applied filter is on. With "Show all", marking a
+  // posting applied doesn't reload the list.
+  const idsForRequest = filters.applied === 'all' ? [] : appliedIds(applied)
 
   // The last response, tagged with the filters it was for. "Loading" isn't stored separately:
   // it's true whenever the latest response is for different filters than the current ones.
-  const key = JSON.stringify(filters)
+  const key = JSON.stringify([filters, idsForRequest])
   const [result, setResult] = useState<{ key: string; page?: PostingPage; error?: string } | null>(null)
   const loading = result?.key !== key
   const page = result?.page ?? null
@@ -50,7 +55,9 @@ export function PostingsPage() {
   // so a slow old response can't overwrite a newer one.
   useEffect(() => {
     const ctrl = new AbortController()
-    fetchPostings(filters, ctrl.signal)
+    // The ids are read back from the key, so the effect only depends on values it declares
+    const [, ids] = JSON.parse(key) as [PostingFilters, number[]]
+    fetchPostings(filters, ids, ctrl.signal)
       .then((page) => setResult({ key, page }))
       .catch((e: unknown) => {
         // Keep the previous page on screen and show the error above it
@@ -102,6 +109,14 @@ export function PostingsPage() {
             <option value="score">Best fit</option>
           </select>
         </label>
+        <label>
+          Applied
+          <select value={filters.applied} onChange={(e) => update({ applied: e.target.value as PostingFilters['applied'] })}>
+            <option value="all">Show all</option>
+            <option value="hide">Hide applied</option>
+            <option value="only">Applied only</option>
+          </select>
+        </label>
         <label className="check">
           <input
             type="checkbox"
@@ -129,10 +144,18 @@ export function PostingsPage() {
       </div>
 
       <ul className={`list ${loading ? 'is-loading' : ''}`}>
-        {page?.items.map((p) => <PostingCard key={p.id} posting={p} onOpen={setOpen} />)}
+        {page?.items.map((p) => (
+          <PostingCard key={p.id} posting={p} appliedAt={applied[p.id]} onOpen={setOpen} />
+        ))}
       </ul>
 
-      {page && total === 0 && !loading && <p className="empty">No postings match these filters.</p>}
+      {page && total === 0 && !loading && (
+        <p className="empty">
+          {filters.applied === 'only' && appliedIds(applied).length === 0
+            ? 'Nothing marked as applied yet. Use the "Mark applied" button on a posting.'
+            : 'No postings match these filters.'}
+        </p>
+      )}
 
       {total > PAGE_SIZE && (
         <nav className="pager" aria-label="Pages">

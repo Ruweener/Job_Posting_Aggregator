@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { fetchPosting, type PostingDetail as Detail } from './api'
+import { toggleApplied, useApplied } from './applied'
 
 const dateFmt = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: 'short', day: 'numeric' })
 
@@ -25,6 +26,7 @@ interface Props {
 
 export function PostingDetail({ id, onClose }: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const appliedAt = useApplied()[id]
   // Same pattern as the list: each result is tagged with the id it's for, so
   // "loading" is just "the result isn't for this id yet".
   const [result, setResult] = useState<{ id: number; posting?: Detail; error?: string } | null>(null)
@@ -82,6 +84,9 @@ export function PostingDetail({ id, onClose }: Props) {
               <a className="apply" href={posting.url} target="_blank" rel="noreferrer">
                 Apply on {posting.source[0].toUpperCase() + posting.source.slice(1)} ↗
               </a>
+              <button className="applied-toggle large" aria-pressed={Boolean(appliedAt)} onClick={() => toggleApplied(id)}>
+                {appliedAt ? `✓ Applied ${dateFmt.format(new Date(appliedAt))}` : 'Mark as applied'}
+              </button>
               {!posting.is_open && <span className="tag warn">No longer listed</span>}
             </div>
 

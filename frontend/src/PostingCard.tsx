@@ -1,4 +1,5 @@
 import type { PostingSummary } from './api'
+import { toggleApplied } from './applied'
 import { urlWithPosting } from './useOpenPosting'
 
 // "2026-11-06T18:41:27Z" -> "Nov 6"
@@ -11,10 +12,16 @@ function scoreClass(score: number | null): string {
   return 'score low'
 }
 
-export function PostingCard({ posting: p, onOpen }: { posting: PostingSummary; onOpen: (id: number) => void }) {
+interface Props {
+  posting: PostingSummary
+  appliedAt: string | undefined // ISO date if marked applied in this browser
+  onOpen: (id: number) => void
+}
+
+export function PostingCard({ posting: p, appliedAt, onOpen }: Props) {
   const posted = p.posted_at ?? p.first_seen_at
   return (
-    <li className="card">
+    <li className={`card ${appliedAt ? 'is-applied' : ''}`}>
       <div className={scoreClass(p.fit_score)} title="Fit score (0–10) from skills.yaml">
         {p.fit_score ?? '–'}
       </div>
@@ -51,10 +58,21 @@ export function PostingCard({ posting: p, onOpen }: { posting: PostingSummary; o
           {p.matched_skills?.map((s) => <span key={s} className="tag skill">{s}</span>)}
         </div>
       </div>
-      {/* rel="noreferrer" stops the job board's page from being able to control this tab */}
-      <a className="card-apply" href={p.url} target="_blank" rel="noreferrer" title="Open the posting on the job board">
-        Apply ↗
-      </a>
+      <div className="card-actions">
+        {/* rel="noreferrer" stops the job board's page from being able to control this tab */}
+        <a className="card-apply" href={p.url} target="_blank" rel="noreferrer" title="Open the posting on the job board">
+          Apply ↗
+        </a>
+        {/* aria-pressed makes it a toggle button for screen readers ("Applied, pressed") */}
+        <button
+          className="applied-toggle"
+          aria-pressed={Boolean(appliedAt)}
+          title={appliedAt ? 'Click to undo' : 'Mark as applied'}
+          onClick={() => toggleApplied(p.id)}
+        >
+          {appliedAt ? `✓ Applied ${dateFmt.format(new Date(appliedAt))}` : 'Mark applied'}
+        </button>
+      </div>
     </li>
   )
 }

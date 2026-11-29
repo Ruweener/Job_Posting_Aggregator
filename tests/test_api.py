@@ -71,6 +71,30 @@ def test_filters(client, seeded, query, expected):
     assert set(titles(client.get(f"/postings?{query}"))) == expected
 
 
+def test_filter_by_ids(client, seeded):
+    """ids= keeps only those postings; exclude_ids= leaves them out. Both repeat the parameter."""
+    kepler, stripe = seeded["kepler"].id, seeded["stripe"].id
+    only = client.get(f"/postings?ids={kepler}&ids={stripe}")
+    assert set(titles(only)) == {"Software Engineering Intern", "Data Analyst, Intern"}
+    assert only.json()["total"] == 2
+
+    rest = client.get(f"/postings?exclude_ids={kepler}&exclude_ids={stripe}")
+    assert set(titles(rest)) == {"ML Intern", "SWE Co-op"}
+    assert rest.json()["total"] == 2  # the total counts what's left, so paging stays right
+
+
+def test_ids_combine_with_other_filters(client, seeded):
+    # An applied posting that has since closed still shows when closed ones are included
+    closed = seeded["closed"].id
+    assert titles(client.get(f"/postings?ids={closed}")) == []
+    assert titles(client.get(f"/postings?ids={closed}&include_closed=true")) == ["Old Intern"]
+
+
+def test_too_many_ids_is_rejected(client):
+    query = "&".join(f"ids={i}" for i in range(501))
+    assert client.get(f"/postings?{query}").status_code == 422
+
+
 def test_sort_by_score(client, seeded):
     assert titles(client.get("/postings?sort=score"))[:2] == ["ML Intern", "Software Engineering Intern"]
 

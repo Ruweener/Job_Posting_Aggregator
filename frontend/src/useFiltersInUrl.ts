@@ -8,6 +8,7 @@ const DEFAULTS: PostingFilters = {
   in_target_area: false,
   hide_coop_required: false,
   sort: 'newest',
+  applied: 'all',
   offset: 0,
 }
 
@@ -23,6 +24,7 @@ function read(): PostingFilters {
     in_target_area: p.get('in_target_area') === 'true',
     hide_coop_required: p.get('hide_coop_required') === 'true',
     sort: p.get('sort') === 'score' ? 'score' : 'newest',
+    applied: p.get('applied') === 'hide' ? 'hide' : p.get('applied') === 'only' ? 'only' : 'all',
     offset: Number.isInteger(offset) && offset > 0 ? offset : 0,
   }
 }

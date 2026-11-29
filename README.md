@@ -64,7 +64,7 @@ python -m app.ingest      # fetch all boards in companies.yaml and upsert intern
 pytest                    # run the test suite
 ```
 
-**Tests** (`pytest`, 103 tests):
+**Tests** (`pytest`, 106 tests):
 - Parsers, filters and scoring run offline against trimmed real API responses in `tests/fixtures/`;
   HTTP is mocked with `respx`.
 - Database and API tests use a separate `jobagg_test` database (created and migrated with
@@ -80,7 +80,7 @@ uvicorn app.main:app --reload    # then open http://127.0.0.1:8000/docs
 
 | Endpoint | What it returns |
 |---|---|
-| `GET /postings` | Open internships, newest first. Filters: `term`, `location` (substring), `remote`, `company`, `q` (keyword in title/description), `min_score`, `in_target_area`, `hide_coop_required`, `include_closed`. Sort: `sort=newest` (default) or `sort=score`. Paging: `limit` (1–100), `offset`. |
+| `GET /postings` | Open internships, newest first. Filters: `term`, `location` (substring), `remote`, `company`, `q` (keyword in title/description), `min_score`, `in_target_area`, `hide_coop_required`, `include_closed`, `ids` / `exclude_ids` (repeatable, max 500). Sort: `sort=newest` (default) or `sort=score`. Paging: `limit` (1–100), `offset`. |
 | `GET /postings/{id}` | One posting including its full description; 404 if missing |
 | `GET /stats` | Totals plus counts by company, by week posted (`weeks`, default 12) and by term, as raw SQL `GROUP BY` |
 | `GET /health` | `{"status": "ok"}` if the API can reach the database |
@@ -100,7 +100,10 @@ SELECT company, title, location, term FROM postings WHERE is_open ORDER BY first
 
 A React + TypeScript page (Vite) in `frontend/` lists postings with search, filters, sorting and
 paging, opens each posting's full description in a side panel, and has a Stats tab with charts
-from `GET /stats` (postings per week, by company and by term). The filters are kept in the URL, so a filtered view can be bookmarked. It needs Node 20+
+from `GET /stats` (postings per week, by company and by term).
+Postings can be marked "applied". That's stored in the browser's `localStorage` (the API has
+no login, so it has no write endpoints), and the list's Applied filter sends those ids to the API
+as `ids` / `exclude_ids`, so totals and paging stay correct. The filters are kept in the URL, so a filtered view can be bookmarked. It needs Node 20+
 and the API running on port 8000 (`uvicorn` or `docker compose up`):
 
 ```powershell
@@ -261,7 +264,7 @@ skills.yaml         my skills and weights for fit scoring
 3. ~~Fit scoring + API and database tests~~
 4. ~~GitHub Actions: tests on every push, scheduled daily ingest~~
 5. ~~Deploy to AWS: Docker on EC2, Postgres on RDS, daily ingest with a systemd timer~~
-6. React front end (in progress: postings list, detail panel and stats charts done; next: applied status, deploy)
+6. React front end (in progress: postings list, detail panel, stats charts and applied status done; next: deploy)
 
 ## Data sources
 

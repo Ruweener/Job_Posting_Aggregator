@@ -50,6 +50,7 @@ export interface PostingFilters {
   in_target_area: boolean
   hide_coop_required: boolean
   sort: 'newest' | 'score'
+  applied: 'all' | 'hide' | 'only' // "applied" is stored in the browser (see applied.ts)
   offset: number
 }
 
@@ -66,7 +67,11 @@ async function getJson<T>(path: string, signal?: AbortSignal): Promise<T> {
   return res.json() as Promise<T>
 }
 
-export function fetchPostings(f: PostingFilters, signal?: AbortSignal): Promise<PostingPage> {
+export function fetchPostings(f: PostingFilters, applied: number[], signal?: AbortSignal): Promise<PostingPage> {
+  // "Applied only" with nothing applied yet: nothing to ask the server for
+  if (f.applied === 'only' && applied.length === 0) {
+    return Promise.resolve({ total: 0, limit: PAGE_SIZE, offset: 0, items: [] })
+  }
   // URLSearchParams builds a correctly encoded query string (spaces, &, etc.)
   const params = new URLSearchParams({ sort: f.sort, limit: String(PAGE_SIZE), offset: String(f.offset) })
   // Only send filters that are set, so the API uses its defaults for the rest
@@ -75,6 +80,12 @@ export function fetchPostings(f: PostingFilters, signal?: AbortSignal): Promise<
   if (f.min_score > 0) params.set('min_score', String(f.min_score))
   if (f.in_target_area) params.set('in_target_area', 'true')
   if (f.hide_coop_required) params.set('hide_coop_required', 'true')
+  // append (not set) repeats the parameter: ids=3&ids=7, which FastAPI reads as a list
+  if (f.applied === 'hide') applied.forEach((id) => params.append('exclude_ids', String(id)))
+  if (f.applied === 'only') {
+    applied.forEach((id) => params.append('ids', String(id)))
+    params.set('include_closed', 'true') // still show ones you applied to that have since closed
+  }
   return getJson<PostingPage>(`/postings?${params}`, signal)
 }
 

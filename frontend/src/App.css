@@ -230,10 +230,17 @@
   cursor: default;
 }
 
-.card-apply {
+.card-actions {
   flex: none;
-  align-self: flex-start;
   margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.card-apply {
+  text-align: center;
   padding: 4px 10px;
   font-size: 0.85rem;
   color: var(--accent);
@@ -384,4 +391,44 @@
 .description p {
   margin: 0 0 10px;
   overflow-wrap: anywhere; /* long URLs in descriptions shouldn't overflow */
+}
+
+/* ---- Applied status ---- */
+.applied-toggle {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: none;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.applied-toggle:hover {
+  color: var(--text);
+  border-color: var(--muted);
+}
+
+.applied-toggle[aria-pressed='true'] {
+  color: var(--high);
+  background: var(--high-bg);
+  border: 1px solid transparent;
+}
+
+.applied-toggle.large {
+  padding: 8px 14px;
+  font-size: 0.92rem;
+}
+
+.applied-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* Applied postings recede so the ones still to do stand out */
+.card.is-applied .card-body,
+.card.is-applied .score {
+  opacity: 0.6;
 }
