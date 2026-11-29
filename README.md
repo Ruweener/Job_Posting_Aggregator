@@ -6,7 +6,7 @@ A Python service that pulls internship postings from public job-board APIs
 (Greenhouse, Lever, Ashby), stores them in PostgreSQL, and (in later stages)
 scores them against my skills and serves them through a FastAPI REST API.
 
-**Status:** Stages 1–4 complete (ingest, REST API, fit scoring, 106 tests, CI + scheduled ingest). Stage 5 complete: deployed on AWS (EC2 + RDS) with a daily ingest. Stage 6 (React front end) in progress: built and working locally, not yet deployed.
+**Status:** Stages 1–4 complete (ingest, REST API, fit scoring, 109 tests, CI + scheduled ingest). Stage 5 complete: deployed on AWS (EC2 + RDS) with a daily ingest. Stage 6 (React front end) in progress: built and working locally, not yet deployed.
 
 ## Stack
 Python 3.12 · FastAPI · PostgreSQL 16 · SQLAlchemy 2 · Alembic · httpx · pytest · respx · Docker · GitHub Actions · AWS (EC2, RDS)
@@ -64,7 +64,7 @@ python -m app.ingest      # fetch all boards in companies.yaml and upsert intern
 pytest                    # run the test suite
 ```
 
-**Tests** (`pytest`, 106 tests):
+**Tests** (`pytest`, 109 tests):
 - Parsers, filters and scoring run offline against trimmed real API responses in `tests/fixtures/`;
   HTTP is mocked with `respx`.
 - Database and API tests use a separate `jobagg_test` database (created and migrated with
@@ -114,12 +114,18 @@ npm run build      # type-check and build into frontend/dist
 npm run lint
 ```
 
-In development, Vite forwards `/api/*` to FastAPI on port 8000 with the `/api` prefix removed
-(`frontend/vite.config.ts`), so the browser sees one origin and no CORS setup is needed.
+FastAPI serves every API route twice: at the root (`/postings`, what `/docs` shows) and under
+`/api` (`/api/postings`, what the React app calls). In development, Vite forwards `/api/*` to
+FastAPI on port 8000 (`frontend/vite.config.ts`), so the browser sees one origin and no CORS
+setup is needed. In production there's no Vite: the `Dockerfile` builds the app in a Node stage,
+copies only the built files into the Python image, and FastAPI serves them at `/`
+(`mount_frontend` in `app/main.py`). One container, one port, same URLs.
 
 ## Run in Docker
 
-The `Dockerfile` packages the API. `docker compose up` starts Postgres and the API together:
+The `Dockerfile` packages the API and the built React app (a two-stage build: Node builds the
+front end, then only its output is copied into the Python image). `docker compose up` starts
+Postgres and the app together:
 
 ```powershell
 docker compose up -d --build --wait      # build the image, start db + api
@@ -129,7 +135,7 @@ docker compose logs -f api               # follow the API's logs
 docker compose down                      # stop both (data is kept in the pgdata volume)
 ```
 
-The API is then at http://localhost:8000/docs. Inside Docker's network the API reaches
+The app is then at http://localhost:8000 and the API docs at http://localhost:8000/docs. Inside Docker's network the API reaches
 Postgres at `db:5432`, so `docker-compose.yml` builds that `DATABASE_URL` from the `.env` values.
 `.dockerignore` keeps `.env` out of the image: the database URL is always passed in at run time.
 
@@ -139,7 +145,7 @@ Two GitHub Actions workflows live in `.github/workflows/`:
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | Every push and pull request | Starts a throwaway Postgres 16 service container, runs `alembic upgrade head`, `alembic check` (models and migrations match), then the full test suite |
+| `ci.yml` | Every push and pull request | Two jobs in parallel. **test:** starts a throwaway Postgres 16 service container, runs `alembic upgrade head`, `alembic check` (models and migrations match), then the full test suite. **frontend:** `npm ci`, lint, type-check and build the React app |
 | `ingest.yml` | Daily at 11:00 UTC, or manually from the Actions tab | Runs migrations and `python -m app.ingest` against the hosted database in the `DATABASE_URL` secret. Fails (and GitHub emails you) if no company could be ingested |
 
 One-time setup for the daily ingest (free Neon Postgres):
@@ -158,7 +164,7 @@ The API runs on AWS in the `ca-central-1` (Canada Central) region:
 
 ```
 Internet ──:8000──> EC2 t3.micro (Amazon Linux 2023)
-                      Docker container: FastAPI + uvicorn
+                      Docker container: FastAPI + uvicorn, serving the API and the React app
                       systemd timer: daily ingest container
                          │
                          │ port 5432, private network only

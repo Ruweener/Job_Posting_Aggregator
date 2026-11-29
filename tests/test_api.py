@@ -138,3 +138,43 @@ def test_stats(client, seeded):
 
 def test_health(client):
     assert client.get("/health").json() == {"status": "ok"}
+
+
+def test_api_prefix_serves_the_same_routes(client, seeded):
+    """The React app calls /api/...; it must return exactly what the root routes return."""
+    assert client.get("/api/health").json() == {"status": "ok"}
+    assert client.get("/api/postings").json() == client.get("/postings").json()
+    # ...but /docs lists each endpoint once, not twice
+    paths = client.get("/openapi.json").json()["paths"]
+    assert "/postings" in paths and "/api/postings" not in paths
+
+
+def test_mount_frontend_serves_index_and_assets(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.main import mount_frontend
+
+    (tmp_path / "index.html").write_text("<!doctype html><title>app</title>")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "app.js").write_text("console.log(1)")
+    application = FastAPI()
+
+    @application.get("/postings")
+    def fake_postings():
+        return {"api": True}
+
+    assert mount_frontend(application, tmp_path) is True
+    with TestClient(application) as c:
+        assert "<title>app</title>" in c.get("/").text           # "/" serves index.html
+        assert c.get("/?view=stats").status_code == 200          # query strings still get the page
+        assert c.get("/assets/app.js").text == "console.log(1)"
+        assert c.get("/postings").json() == {"api": True}        # API routes still win
+
+
+def test_mount_frontend_skips_missing_build(tmp_path):
+    from fastapi import FastAPI
+
+    from app.main import mount_frontend
+
+    assert mount_frontend(FastAPI(), tmp_path / "does-not-exist") is False

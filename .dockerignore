@@ -1,4 +1,4 @@
-# Files Docker leaves out when it copies the project into the image (COPY . .).
+# Files Docker leaves out of the build context (what COPY can see).
 # Secrets: never bake them into an image; anyone with the image could read them.
 .env
 .env.*
@@ -21,5 +21,6 @@ tests/
 # Server config files, installed on EC2 directly, not part of the app
 deploy/
 
-# React app: not used by the API image yet (step 5 adds a build stage for it)
-frontend/
+# React app: the Dockerfile builds it from source, so leave out the local install and build
+frontend/node_modules/
+frontend/dist/
